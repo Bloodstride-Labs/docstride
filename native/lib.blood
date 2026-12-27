@@ -1,0 +1,158 @@
+namespace docstride
+
+priv fn deliver(data: [u8], mut dst: [u8]) -> i32 {
+    if dst.len == 0 { return data.len.to_i32() }
+    if data.len > dst.len { return -2 }
+    for i in 0..data.len { dst[i] = data[i] }
+    data.len.to_i32()
+}
+
+// Small deterministic ZIP32 writer for fixed, uncompressed OOXML parts.
+priv struct Archive {
+    body: std.bytes.Bytes,
+    directory: std.bytes.Bytes,
+    entries: u16,
+}
+
+priv fn archive() -> Archive {
+    Archive { body: std.bytes.Bytes.new(), directory: std.bytes.Bytes.new(), entries: 0 }
+}
+
+priv fn record(mut out: std.bytes.Bytes, name: [u8], data: [u8], offset: u32, central: bool) {
+    if central {
+        out.push_u32_le(0x02014b50)
+        out.push_u16_le(20)
+    } else {
+        out.push_u32_le(0x04034b50)
+    }
+    out.push_u16_le(20)
+    out.push_u32_le(0)
+    out.push_u32_le(0x00210000)
+    out.push_u32_le(std.hash.crc32(data))
+    out.push_u32_le(data.len.to_u32())
+    out.push_u32_le(data.len.to_u32())
+    out.push_u16_le(name.len.to_u16())
+    out.push_u16_le(0)
+    if central {
+        out.push_u16_le(0)
+        out.push_u32_le(0)
+        out.push_u32_le(0)
+        out.push_u32_le(offset)
+    }
+    out.push_bytes(name)
+}
+
+priv fn part(mut zip: Archive, name: [u8], data: [u8]) {
+    let offset = zip.body.len().to_u32()
+    record(mut zip.body, name, data, offset, false)
+    zip.body.push_bytes(data)
+    record(mut zip.directory, name, data, offset, true)
+    zip.entries += 1
+}
+
+priv fn finish(mut zip: Archive) {
+    let offset = zip.body.len().to_u32()
+    zip.body.push_bytes(zip.directory)
+    zip.body.push_u32_le(0x06054b50)
+    zip.body.push_u32_le(0)
+    zip.body.push_u16_le(zip.entries)
+    zip.body.push_u16_le(zip.entries)
+    zip.body.push_u32_le(zip.directory.len().to_u32())
+    zip.body.push_u32_le(offset)
+    zip.body.push_u16_le(0)
+}
+
+priv fn escape(mut out: std.bytes.Bytes, text: [u8]) {
+    for i in 0..text.len {
+        let v = text[i]
+        if v == 38 { out.push_str("&amp;") }
+        else if v == 60 { out.push_str("&lt;") }
+        else if v == 62 { out.push_str("&gt;") }
+        else if v == 34 { out.push_str("&quot;") }
+        else { out.push_byte(v) }
+    }
+}
+
+priv fn clean(src: [u8]) -> bool {
+    if src.len == 0 || src.len > 1048576 || !std.bytes.is_valid_utf8(src) { return false }
+    for i in 0..src.len {
+        if src[i] < 32 && src[i] != 9 && src[i] != 10 && src[i] != 13 { return false }
+        if src[i] == 13 && (i + 1 == src.len || src[i + 1] != 10) { return false }
+        if i >= 2 && src[i - 2] == 239 && src[i - 1] == 191 && src[i] >= 190 { return false }
+    }
+    true
+}
+
+priv fn paragraph(mut out: std.bytes.Bytes, text: [u8], title: bool) {
+    out.push_str("<w:p>")
+    if title { out.push_str("<w:pPr><w:pStyle w:val='Heading1'/><w:keepNext/></w:pPr>") }
+    out.push_str("<w:r><w:t xml:space='preserve'>")
+    escape(mut out, text)
+    out.push_str("</w:t></w:r></w:p>")
+}
+
+@export("ds_write")
+pub fn write_report(src: [u8], mut dst: [u8]) -> i32 {
+    if !clean(src) { return -1 }
+    let out = std.bytes.Bytes.new()
+    out.push_str("<w:document xmlns:w='http://schemas.openxmlformats.org/wordprocessingml/2006/main'><w:body>")
+    let at: u64 = 0
+    let cols: u64 = 0
+    let lines: u64 = 0
+    while at < src.len {
+        let start = at
+        let end = std.bytes.next_line(src, mut at)
+        lines += 1
+        if lines > 10000 { return -1 }
+        let count: u64 = 1
+        for i in start..end {
+            if src[i] == 9 { count += 1 }
+        }
+        if count > 16 { return -1 }
+        if count == 1 {
+            if cols != 0 { out.push_str("</w:tbl>") }
+            cols = 0
+            if end - start >= 2 && src[start] == 35 && src[start+1] == 32 {
+                paragraph(mut out, src[start+2..end], true)
+            } else if end-start == 3 && src[start] == 45 && src[start+1] == 45 && src[start+2] == 45 {
+                out.push_str("<w:p><w:r><w:br w:type='page'/></w:r></w:p>")
+            } else { paragraph(mut out, src[start..end], false) }
+        } else {
+            let header = cols == 0
+            if header {
+                cols = count
+                out.push_str("<w:tbl><w:tblPr><w:tblW w:w='5000' w:type='pct'/></w:tblPr><w:tblGrid>")
+                for i in 0..cols {
+                    out.push_str("<w:gridCol w:w='")
+                    out.push_u64(9000 / cols)
+                    out.push_str("'/>")
+                }
+                out.push_str("</w:tblGrid>")
+            }
+            if count != cols { return -1 }
+            out.push_str("<w:tr>")
+            if header { out.push_str("<w:trPr><w:tblHeader/></w:trPr>") }
+            let pos = start
+            while pos <= end {
+                let stop = std.bytes.find_byte(src, pos, end, 9)
+                out.push_str("<w:tc><w:tcPr>")
+                if header { out.push_str("<w:shd w:fill='FFDBD6'/>") }
+                out.push_str("</w:tcPr>")
+                paragraph(mut out, src[pos..stop], false)
+                out.push_str("</w:tc>")
+                pos = stop + 1
+            }
+            out.push_str("</w:tr>")
+        }
+    }
+    if cols != 0 { out.push_str("</w:tbl><w:p/>") }
+    out.push_str("<w:sectPr><w:pgSz w:w='11906' w:h='16838'/><w:pgMar w:top='1440' w:bottom='1440' w:left='1440' w:right='1440' w:header='720' w:footer='720' w:gutter='0'/></w:sectPr></w:body></w:document>")
+    let zip = archive()
+    part(mut zip, "[Content_Types].xml", "<Types xmlns='http://schemas.openxmlformats.org/package/2006/content-types'><Default Extension='rels' ContentType='application/vnd.openxmlformats-package.relationships+xml'/><Default Extension='xml' ContentType='application/xml'/><Override PartName='/word/document.xml' ContentType='application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml'/><Override PartName='/word/styles.xml' ContentType='application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml'/></Types>")
+    part(mut zip, "_rels/.rels", "<Relationships xmlns='http://schemas.openxmlformats.org/package/2006/relationships'><Relationship Id='rId1' Type='http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument' Target='word/document.xml'/></Relationships>")
+    part(mut zip, "word/_rels/document.xml.rels", "<Relationships xmlns='http://schemas.openxmlformats.org/package/2006/relationships'><Relationship Id='rId1' Type='http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles' Target='styles.xml'/></Relationships>")
+    part(mut zip, "word/styles.xml", "<w:styles xmlns:w='http://schemas.openxmlformats.org/wordprocessingml/2006/main'><w:style w:type='paragraph' w:styleId='Normal' w:default='1'><w:name w:val='Normal'/></w:style><w:style w:type='paragraph' w:styleId='Heading1'><w:name w:val='heading 1'/><w:basedOn w:val='Normal'/><w:pPr><w:outlineLvl w:val='0'/></w:pPr><w:rPr><w:b/><w:color w:val='991521'/><w:sz w:val='34'/></w:rPr></w:style></w:styles>")
+    part(mut zip, "word/document.xml", out)
+    finish(mut zip)
+    deliver(zip.body, mut dst)
+}

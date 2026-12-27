@@ -1,0 +1,17 @@
+namespace docstride
+
+test "reject bad layouts and short output without partial writes" {
+    let out = Vec.filled<u8>(16, 88)
+    assert write_report("a\tb\nc\td\te", mut out) == -1
+    assert write_report("# Title\nA\tB\n3\t4", mut out) == -2
+    assert out[0] == 88
+}
+
+test "measure then write a complete ZIP" {
+    let empty = Vec.filled<u8>(0, 0)
+    let n = write_report("# Title\nA\tB\n3\t4", mut empty)
+    assert n > 512
+    let out = Vec.filled<u8>(n.to_u64(), 0)
+    assert write_report("# Title\nA\tB\n3\t4", mut out) == n
+    assert out[0] == 80 && out[1] == 75 && out[out.len()-22] == 80
+}
