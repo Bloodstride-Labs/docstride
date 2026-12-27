@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import {readFile, writeFile} from 'node:fs/promises'
 import {createDocstride} from '../web/docstride.mjs'
 const lib=await createDocstride(await readFile(new URL('../web/docstride.wasm',import.meta.url)))
-const input="# Caf\u00e9 & <news>\r\nA paragraph.\r\nItem\tCount\nTea\t12\n---\nDone"
+const input="# Caf\u00e9 & <news>\r\nA paragraph.\r\nItem\tCount\nTea\t12\n A & <B> \t7\n---\nDone"
 const file=lib.write(input)
 assert.deepEqual(file,lib.write(input))
 assert.equal(String.fromCharCode(...file.slice(0,2)),'PK')
