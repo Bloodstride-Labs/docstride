@@ -1,2 +1,60 @@
-# docstride
-Write editable Word documents with headings, tables and page breaks from plain text. Built in Blood.
+# Docstride
+
+Write editable Word documents with headings, tables and page breaks from plain text. The core is written in Blood. The native C API and the browser module use the same implementation.
+
+[Live demo](https://bloodstride-labs.vercel.app/docstride) · [C header](docstride.h) · [Contribute](CONTRIBUTING.md) · [Discussions](https://github.com/Bloodstride-Labs/docstride/discussions)
+
+## Quickstart
+
+Use Node.js 22+ and the bundled WebAssembly module. No compiler is required for this example.
+
+```sh
+git clone https://github.com/Bloodstride-Labs/docstride.git
+cd docstride
+node tests/check.mjs
+```
+
+Save this as `example.mjs` in the checkout root and run `node example.mjs` from that directory. The file writers overwrite the example filename.
+
+```js
+import {readFile, writeFile} from 'node:fs/promises'
+import {createDocstride} from './web/docstride.mjs'
+const lib = await createDocstride(await readFile('./web/docstride.wasm'))
+const file = lib.write("# Weekly report\nOrders shipped from two regions.\nRegion\tOrders\nEast\t24\nWest\t16\n---\n# Notes\nCheck stock on Friday.")
+await writeFile('example.docx', file)
+```
+
+To run the demo locally, serve the web directory with `python -m http.server 8000 --bind 127.0.0.1 --directory web` and open <http://127.0.0.1:8000/>.
+
+## Input contract
+
+UTF-8 text, up to 10,000 lines. Consecutive tabbed lines form a table with a consistent width of 2 to 16 cells. Separate tables with a blank line. The first row repeats as a header on later pages.
+
+### What gets written
+
+This is a writer for new documents. It cannot open, modify or preserve existing files. The input must be nonempty and at most 1 MiB. Use LF or CRLF line endings. Invalid input throws before a download starts. The JavaScript adapter returns an owned Uint8Array.
+
+The native export `ds_write` takes an input byte slice and a non-overlapping output byte slice. Pass zero output capacity to query the exact length. Allocate that many bytes and call again. Positive results are byte lengths, −1 means invalid input and −2 means insufficient output capacity. No trailing null is written. See [the C example](examples/basic.c).
+
+Start a line with `# ` for a heading. A line containing `---` inserts a page break. Tabs split cells. There is no inline Markdown, image embedding or document import.
+
+## Native build
+
+Use Blood 0.0.25 with Clang 16+ and wasm-ld on PATH. The compiler is pre-alpha. On Windows use the Visual Studio C++ tools, Windows SDK and lld-link. Run from the checkout root.
+
+```sh
+cd native
+blood check
+blood lint
+blood test
+blood build docstride --emit cdylib --opt 3 --emit-header ../docstride.h -o ../docstride.so
+blood build docstride --emit cdylib --opt 3 --target wasm32-unknown-unknown -o ../web/docstride.wasm
+cd ..
+clang -I. examples/basic.c ./docstride.so -o basic
+LD_LIBRARY_PATH="$PWD" ./basic
+node tests/check.mjs
+```
+
+On Windows use a .dll output and compile with `clang -I. examples/basic.c docstride.lib -o basic.exe`. Run `.\basic.exe`. The [verification workflow](.github/workflows/verify.yml) checks both targets.
+
+[MIT license](LICENSE) · [Bloodstride Labs](https://bloodstride-labs.vercel.app/)
