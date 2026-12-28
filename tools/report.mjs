@@ -4,6 +4,41 @@ import {createDocstride} from '../web/docstride.mjs'
 const api=await createDocstride(await readFile(new URL('../web/docstride.wasm',import.meta.url)))
 
 export function run(input){
+  // Opt-in grouped report. Preserve exact integer totals and group order.
+  if(input?.groupBy!==undefined){
+    const {groupBy,sum,groups,fields}=input
+    if(typeof groupBy!=='string'||!groupBy||typeof sum!=='string'||!sum||sum===groupBy||
+       !Array.isArray(groups)||!groups.length||groups.length>10000||
+       ['panels','sections','partition','sheets'].some(key=>Object.hasOwn(input,key)))
+      throw TypeError('Supply one record array, a groupBy key and a distinct sum key')
+    const buckets=new Map()
+    for(const [i,row] of groups.entries()){
+      if(!row||typeof row!=='object'||Array.isArray(row)||!Object.hasOwn(row,groupBy)||
+        !Object.hasOwn(row,sum)||typeof row[groupBy]!=='string'||!row[groupBy].trim()||
+        /[\x00-\x1f]/.test(row[groupBy]))throw TypeError('Invalid group at record '+(i+1))
+      const label=row[groupBy],value=row[sum]
+      if(!buckets.has(label)){
+        if(buckets.size>=999)throw RangeError('Too many report groups')
+        buckets.set(label,{rows:[],count:0,total:0n})
+      }
+      const bucket=buckets.get(label)
+      bucket.rows.push(row)
+      if(value===null)continue
+      if(!Number.isSafeInteger(value)&&!(typeof value==='string'&&/^(0|-?[1-9][0-9]{0,29})$/.test(value)))
+        throw TypeError('Expected an exact integer or null at record '+(i+1))
+      bucket.total+=BigInt(value)
+      bucket.count++
+    }
+    const summary=[],details=[]
+    for(const [group,{rows,count,total}] of buckets){
+      const part='Group '+(details.length+1)
+      summary.push({part,group,rows:rows.length,count,total:count?String(total):null})
+      details.push({title:part,groups:rows,fields,pageBreakBefore:true,
+        paragraphs:['Group: '+group,'Valid readings: '+count+' of '+rows.length,
+          'Total: '+(count?String(total):'No readings')],layout:input.layout})
+    }
+    input={sections:[{title:'Summary',groups:summary},...details]}
+  }
   // Select before cell conversion. An omitted field never reaches the writer.
   function selectFields(source){
     if(source?.fields===undefined)return source

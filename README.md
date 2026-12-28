@@ -138,3 +138,15 @@ Supply this object to the report command. Only the named fields reach the table 
 ## Add editable bullet lists
 
 Supply a bullets array of nonempty strings on a report, section or subsection. Lists follow the narrative paragraphs. The native Word writer uses a numbering definition so a reader can edit the list as list items. In line input, a hyphen followed by a space and text now denotes a bullet paragraph. Existing plain narrative paragraphs with that prefix become list items. Table cells keep literal hyphens.
+
+## Build a summary and grouped detail report
+
+```json
+{
+  "groupBy":"area",
+  "sum":"units",
+  "groups":[{"area":"East","units":5},{"area":"West","units":null},{"area":"East","units":-5}]
+}
+```
+
+Supply the object to the report command. The summary links each first-seen group to a numbered part, row count, non-null count and exact sum. East has a valid total of zero. West has no readings and a blank total. Use integer minor units for currency. Accepted amounts are safe integers, canonical signed decimal integer strings up to 30 digits or null. The summary always includes the requested group values and totals, even when a detail projection omits those fields. Each group starts on a new page with a heading, reading count, total and detail table. Optional fields and layout apply to detail tables. Existing source size and line limits still apply.
