@@ -13,3 +13,13 @@ console.log('docstride workflow checks passed')
 
 for(const bad of [[],[{groups:rows}], [{title:'A',groups:rows,paragraphs:['---']}],
   [{title:'A',groups:rows,pageBreakBefore:1}]])assert.throws(()=>run({sections:bad}))
+
+{
+  const input={fields:[{key:'id',label:'Order'},{key:'units',label:'Units',optional:true}],
+    groups:[{units:0,id:'001',extra:'omit-this'},{id:'002',extra:{nested:true}}]}
+  assert.ok(run(input).length>100)
+  assert.throws(()=>run({...input,groups:[{units:1}]}),/Missing id at record 1/)
+  assert.throws(()=>run({...input,fields:[{key:'id'},{key:'id',label:'ID'}]}))
+  assert.throws(()=>run({...input,fields:[]}))
+  assert.throws(()=>run({...input,fields:[{key:'id',label:'0'}]}))
+}
