@@ -23,3 +23,9 @@ test "reject widths outside the printable area" {
     config[0] = 1
     assert layout("# Title\na\tb",config,mut out)>500
 }
+
+test "second heading inside a section" {
+    let out = Vec.filled<u8>(0,0)
+    assert write_report("# A\n## B\ntext",mut out)>500
+    assert write_report("## ",mut out)==-1
+}

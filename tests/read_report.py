@@ -44,3 +44,13 @@ assert mixed.sections[0].orientation == WD_ORIENT.PORTRAIT
 assert mixed.sections[1].orientation == WD_ORIENT.LANDSCAPE
 assert mixed.sections[1].left_margin.twips == 720
 assert [c.width.twips for c in mixed.tables[1].columns] == [5000, 8000]
+
+outline = Document(render({'sections': [
+    {'title': 'Review', 'subsections': [
+        {'title': 'Notes & context', 'paragraphs': ['A < B']},
+        {'title': 'Scope', 'paragraphs': ['Test']}],
+     'groups': [{'a': 1, 'b': 2}], 'layout': {'orientation': 'landscape'}}
+]}))
+assert [p.text for p in outline.paragraphs if p.style.name == 'Heading 2'] == ['Notes & context', 'Scope']
+assert len(outline.sections) == 1 and len(outline.tables) == 1
+assert outline.paragraphs[2].text == 'A < B'
