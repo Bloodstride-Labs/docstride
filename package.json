@@ -1,0 +1,25 @@
+{
+  "name": "@bloodstride-labs/docstride",
+  "version": "0.1.0-rc.1",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "repository": "github:Bloodstride-Labs/docstride",
+  "engines": {
+    "node": ">=22"
+  },
+  "exports": {
+    ".": "./node.mjs",
+    "./workflow": "./tools/report.mjs",
+    "./kernel.wasm": "./web/docstride.wasm",
+    "./browser": "./web/docstride.mjs"
+  },
+  "files": [
+    "web/docstride.wasm",
+    "tools/report.mjs",
+    "node.mjs",
+    "LICENSE",
+    "README.md",
+    "web/docstride.mjs"
+  ]
+}
