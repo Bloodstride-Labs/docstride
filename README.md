@@ -4,6 +4,13 @@ Write editable Word documents with headings, tables and page breaks from plain t
 
 [Live demo](https://bloodstride-labs.vercel.app/docstride) · [C header](docstride.h) · [Contribute](CONTRIBUTING.md) · [Discussions](https://github.com/Bloodstride-Labs/docstride/discussions)
 
+
+**[Open the workbench · Create personalized Word letters](https://docstride.vercel.app/workbench/)**
+
+Merge a template with JSON records. Generate one editable Word document with a page break between recipients and preview each personalized heading. Use {{field}} markers. Each value must be a single line. The first line of each letter becomes a heading. Limit 500 letters and 1 MiB of output text.
+
+For a local preview, run `python -m http.server 8000 --bind 127.0.0.1 --directory web` from this checkout and open [the local workbench](http://127.0.0.1:8000/workbench/). Run `node tests/workbench.mjs` to exercise the sample and error cases.
+
 ## Generate an editable Word report from structured records
 
 Turn a JSON array or Bloodframe group report into an editable Word table with a record count and repeating column headings. The optional title is plain text.
