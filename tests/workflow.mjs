@@ -26,3 +26,11 @@ for(const bad of [[],[{groups:rows}], [{title:'A',groups:rows,paragraphs:['---']
 
 assert.throws(()=>run({groups:rows,bullets:['']}),/bullet/)
 assert.throws(()=>run({groups:rows,bullets:['a\nb']}))
+
+{
+  const spec={groupBy:'name',sum:'number',groups:rows}
+  assert.ok(run(spec).length>200)
+  assert.throws(()=>run({...spec,groups:[{name:'A',number:0.5}]}),/record 1/)
+  assert.throws(()=>run({...spec,groups:[{name:'A',number:2**54}]}))
+  assert.throws(()=>run({...spec,sections:[]}))
+}

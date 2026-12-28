@@ -74,3 +74,13 @@ with ZipFile(file) as z:
     tree = ElementTree.fromstring(z.read('word/numbering.xml'))
     assert tree.find('.//w:numFmt', ns).get('{'+ns['w']+'}val') == 'bullet'
     assert b'numbering.xml' in z.read('word/_rels/document.xml.rels')
+
+payload = {'groupBy':'area','sum':'units','groups':[
+    {'area':'East','units':'9007199254740993'}, {'area':'West','units':None},
+    {'area':'East','units':2}, {'area':'North','units':-1}, {'area':'North','units':1}]}
+book = Document(render(payload))
+assert len(book.tables) == 4
+assert [r.cells[-1].text for r in book.tables[0].rows[1:]] == ['9007199254740995','','0']
+assert 'Group: East' in [p.text for p in book.paragraphs]
+assert 'Total: No readings' in [p.text for p in book.paragraphs]
+assert len(book.element.xpath('//w:br[@w:type="page"]'))==3
