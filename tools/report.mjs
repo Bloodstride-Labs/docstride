@@ -36,6 +36,7 @@ export function run(input){
     title:Array.isArray(input)?'Record report':input?.title??'Group report',
     groups:Array.isArray(input)?input:input?.groups,
     fields:input?.fields,
+    bullets:input?.bullets,
     subsections:input?.subsections
   }]
   if(!Array.isArray(sections)||!sections.length||sections.length>1000)
@@ -101,6 +102,15 @@ export function run(input){
         throw TypeError('Expected plain paragraphs without layout markers')
       push(cell(paragraph,0))
     }
+    function bulletList(items){
+      if(items===undefined)return
+      if(!Array.isArray(items))throw TypeError('Expected an array of bullet items')
+      for(const text of items){
+        if(typeof text!=='string'||!text.trim())throw TypeError('Expected a nonempty bullet item')
+        push('- '+cell(text,0))
+      }
+    }
+    bulletList(section.bullets)
     if(section.subsections!==undefined){
       if(!Array.isArray(section.subsections))throw TypeError('Expected subsections')
       for(const entry of section.subsections){
@@ -112,6 +122,7 @@ export function run(input){
             throw TypeError('Invalid subsection text')
           push(cell(text,0))
         }
+        bulletList(entry.bullets)
       }
     }
     for(const line of lines)push(line)

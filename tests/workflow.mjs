@@ -23,3 +23,6 @@ for(const bad of [[],[{groups:rows}], [{title:'A',groups:rows,paragraphs:['---']
   assert.throws(()=>run({...input,fields:[]}))
   assert.throws(()=>run({...input,fields:[{key:'id',label:'0'}]}))
 }
+
+assert.throws(()=>run({groups:rows,bullets:['']}),/bullet/)
+assert.throws(()=>run({groups:rows,bullets:['a\nb']}))

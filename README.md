@@ -134,3 +134,7 @@ Add `"subsections":[{"title":"Method","paragraphs":["Grouped by origin."]}]` to 
 ```
 
 Supply this object to the report command. Only the named fields reach the table in the given order. A missing required property stops export with its one-based record number. Optional missing values become blank cells. Use distinct labels that are not integer indexes. Set fields on each section when using multiple tables. Widths follow the order of the output fields. Word needs at least two columns.
+
+## Add editable bullet lists
+
+Supply a bullets array of nonempty strings on a report, section or subsection. Lists follow the narrative paragraphs. The native Word writer uses a numbering definition so a reader can edit the list as list items. In line input, a hyphen followed by a space and text now denotes a bullet paragraph. Existing plain narrative paragraphs with that prefix become list items. Table cells keep literal hyphens.

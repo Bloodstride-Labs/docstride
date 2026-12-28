@@ -62,3 +62,15 @@ selected = Document(render(source))
 assert [c.text for c in selected.tables[0].rows[0].cells] == ['Order', 'Units']
 assert [c.text for c in selected.tables[0].rows[2].cells] == ['002', '']
 assert 'omit-this' not in selected.element.xml
+
+from zipfile import ZipFile
+from xml.etree import ElementTree
+file = render({'title':'Checklist', 'bullets':['First & last','Café'], 'groups':[{'a':'- literal','b':2}]})
+doc = Document(file)
+assert [p.text for p in doc.paragraphs if p._p.xpath('./w:pPr/w:numPr')] == ['First & last','Café']
+assert doc.tables[0].cell(1,0).text == '- literal'
+with ZipFile(file) as z:
+    ns = {'w':'http://schemas.openxmlformats.org/wordprocessingml/2006/main'}
+    tree = ElementTree.fromstring(z.read('word/numbering.xml'))
+    assert tree.find('.//w:numFmt', ns).get('{'+ns['w']+'}val') == 'bullet'
+    assert b'numbering.xml' in z.read('word/_rels/document.xml.rels')
