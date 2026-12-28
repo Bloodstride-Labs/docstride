@@ -4,6 +4,18 @@ Write editable Word documents with headings, tables and page breaks from plain t
 
 [Live demo](https://bloodstride-labs.vercel.app/docstride) · [C header](docstride.h) · [Contribute](CONTRIBUTING.md) · [Discussions](https://github.com/Bloodstride-Labs/docstride/discussions)
 
+## Generate an editable Word report from structured records
+
+Turn a JSON array or Bloodframe group report into an editable Word table with a record count and repeating column headings. The optional title is plain text.
+
+~~~sh
+node tools/report.mjs examples/input.json report.docx
+~~~
+
+Run from the repository root with Node.js 22 or newer. The output path must be new. Existing files are never overwritten. The command accepts regular files up to 8 MiB. Provide 2–16 columns with the same keys on every row. Null becomes blank. Nested values, unsafe integer numbers, tabs and line breaks are rejected. Pass large identifiers as strings. The writer’s existing 1 MiB limit applies.
+
+Import the named function `run` from `./tools/report.mjs` for programmatic use. See [the workflow tests](tests/workflow.mjs) for input and output examples.
+
 ## Quickstart
 
 Use Node.js 22+ and the bundled WebAssembly module. No compiler is required for this example.
