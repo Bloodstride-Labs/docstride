@@ -116,3 +116,7 @@ Each named section has its own table of 2–16 columns. Headings separate consec
 ## Fit wide tables on landscape pages
 
 Add `"layout":{"orientation":"landscape","margin":720,"widths":[5000,8000]}` to a two-column entry in sections. When any entry specifies a layout, every section starts on a new page using an independent Word section. The default is A4 portrait with 1,440 twips (one inch) on each side. The uniform margin accepts 0–5,000 twips. Supply one positive width per column or omit widths to split the printable area equally. The native ds_layout writer validates the total against the printable width.
+
+## Add navigation within a Word section
+
+Add `"subsections":[{"title":"Method","paragraphs":["Grouped by origin."]}]` to a report section. Each subheading is a native Heading 2 paragraph with the second Word outline level and a keep-with-next rule. It inherits the section orientation and margins. In the line-based input, use two hashes followed by a space and a nonempty label. A single hash starts a first-level section.
