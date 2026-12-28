@@ -15,3 +15,11 @@ test "measure then write a complete ZIP" {
     assert write_report("# Title\nA\tB\n3\t4", mut out) == n
     assert out[0] == 80 && out[1] == 75 && out[out.len()-22] == 80
 }
+
+test "reject widths outside the printable area" {
+    let config: Vec<u32> = [0,1440,2,5000,5000]
+    let out = Vec.filled<u8>(0,0)
+    assert layout("# Title\na\tb",config,mut out)==-1
+    config[0] = 1
+    assert layout("# Title\na\tb",config,mut out)>500
+}

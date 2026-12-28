@@ -110,3 +110,7 @@ Save this as `records.json` and run `node tools/report.mjs records.json result.d
 ```
 
 Each named section has its own table of 2–16 columns. Headings separate consecutive tables. Use plain paragraphs without tabs, line breaks or the reserved markers `# ` and `---`. Null cells stay blank. Reports are limited to 10,000 lines and 1 MiB of encoded source. A page break applies before a subsequent section.
+
+## Fit wide tables on landscape pages
+
+Add `"layout":{"orientation":"landscape","margin":720,"widths":[5000,8000]}` to a two-column entry in sections. When any entry specifies a layout, every section starts on a new page using an independent Word section. The default is A4 portrait with 1,440 twips (one inch) on each side. The uniform margin accepts 0–5,000 twips. Supply one positive width per column or omit widths to split the printable area equally. The native ds_layout writer validates the total against the printable width.
