@@ -54,3 +54,11 @@ outline = Document(render({'sections': [
 assert [p.text for p in outline.paragraphs if p.style.name == 'Heading 2'] == ['Notes & context', 'Scope']
 assert len(outline.sections) == 1 and len(outline.tables) == 1
 assert outline.paragraphs[2].text == 'A < B'
+
+source = {'fields': [{'key': 'id', 'label': 'Order'}, {'key': 'qty', 'label': 'Units', 'optional': True}],
+          'groups': [{'secret': 'omit-this', 'qty': 0, 'id': '001'}, {'id': '002', 'secret': 'omit-this'}]}
+
+selected = Document(render(source))
+assert [c.text for c in selected.tables[0].rows[0].cells] == ['Order', 'Units']
+assert [c.text for c in selected.tables[0].rows[2].cells] == ['002', '']
+assert 'omit-this' not in selected.element.xml

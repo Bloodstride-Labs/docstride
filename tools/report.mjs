@@ -4,10 +4,38 @@ import {createDocstride} from '../web/docstride.mjs'
 const api=await createDocstride(await readFile(new URL('../web/docstride.wasm',import.meta.url)))
 
 export function run(input){
+  // Select before cell conversion. An omitted field never reaches the writer.
+  function selectFields(source){
+    if(source?.fields===undefined)return source
+    const {fields,groups}=source
+    if(!Array.isArray(fields)||!fields.length||fields.length>16||
+       !Array.isArray(groups)||groups.length>10000)throw RangeError('Invalid report field list or row count')
+    const used=new Set()
+    const plan=Array.from(fields,spec=>{
+      if(!spec||typeof spec!=='object'||Array.isArray(spec))throw TypeError('Expected field descriptors')
+      const {key,label=key,optional=false}=spec
+      if(typeof key!=='string'||!key||typeof label!=='string'||!label||label!==label.trim()||
+        typeof optional!=='boolean'||used.has(label.toLowerCase())||
+        /^(0|[1-9][0-9]*)$/.test(label)&&Number(label)<4294967295)
+        throw TypeError('Use distinct nonnumeric output names and explicit source keys')
+      used.add(label.toLowerCase())
+      return {key,label,optional}
+    })
+    const output=Array.from(groups,(row,i)=>{
+      if(!row||typeof row!=='object'||Array.isArray(row))throw TypeError('Invalid source record '+(i+1))
+      return Object.fromEntries(plan.map(({key,label,optional})=>{
+        if(Object.hasOwn(row,key))return [label,row[key]]
+        if(optional)return [label,null]
+        throw Error('Missing '+key+' at record '+(i+1))
+      }))
+    })
+    return {...source,groups:output,columns:plan.map(x=>x.label)}
+  }
   const multi=input?.sections!==undefined
   const sections=multi?input.sections:[{
     title:Array.isArray(input)?'Record report':input?.title??'Group report',
     groups:Array.isArray(input)?input:input?.groups,
+    fields:input?.fields,
     subsections:input?.subsections
   }]
   if(!Array.isArray(sections)||!sections.length||sections.length>1000)
@@ -20,7 +48,9 @@ export function run(input){
     if(size>1048576||output.length>=10000)throw RangeError('Report exceeds document limits')
     output.push(line)
   }
-  for(const [index,section] of sections.entries()){
+  if(multi&&input.fields!==undefined)throw Error('Supply fields on each section')
+  for(const [index,original] of sections.entries()){
+    const section=selectFields(original)
     if(!section||typeof section!=='object')throw TypeError('Invalid section '+(index+1))
     const rows=section.groups
     const record=r=>r!==null&&typeof r==='object'&&!Array.isArray(r)

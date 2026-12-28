@@ -120,3 +120,17 @@ Add `"layout":{"orientation":"landscape","margin":720,"widths":[5000,8000]}` to 
 ## Add navigation within a Word section
 
 Add `"subsections":[{"title":"Method","paragraphs":["Grouped by origin."]}]` to a report section. Each subheading is a native Heading 2 paragraph with the second Word outline level and a keep-with-next rule. It inherits the section orientation and margins. In the line-based input, use two hashes followed by a space and a nonempty label. A single hash starts a first-level section.
+
+## Select and rename fields before export
+
+```json
+{
+  "fields": [
+    {"key":"id", "label":"Order"},
+    {"key":"qty", "label":"Units", "optional":true}
+  ],
+  "groups": [{"id":"001", "qty":0, "internal":"omit"}, {"id":"002"}]
+}
+```
+
+Supply this object to the report command. Only the named fields reach the table in the given order. A missing required property stops export with its one-based record number. Optional missing values become blank cells. Use distinct labels that are not integer indexes. Set fields on each section when using multiple tables. Widths follow the order of the output fields. Word needs at least two columns.
