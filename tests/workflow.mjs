@@ -10,3 +10,6 @@ for(const bad of [[],[rows[0],{number:0,region:'West'}],[{a:'x',b:'bad\tcell'}],
   [{a:1,b:{}}],[{a:0,b:1e20}]])assert.throws(()=>run(bad))
 
 console.log('docstride workflow checks passed')
+
+for(const bad of [[],[{groups:rows}], [{title:'A',groups:rows,paragraphs:['---']}],
+  [{title:'A',groups:rows,pageBreakBefore:1}]])assert.throws(()=>run({sections:bad}))
