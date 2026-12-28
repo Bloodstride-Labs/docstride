@@ -32,3 +32,15 @@ assert len(result.tables) == 3 and [len(t.columns) for t in result.tables] == [2
 assert len(result.tables[0].rows) == 2
 assert [c.text for c in result.tables[0].rows[1].cells] == ['Québec & <East>', '']
 assert len(result.element.xpath('//w:br[@w:type="page"]')) == 1
+
+from docx.enum.section import WD_ORIENT
+mixed = Document(render({'sections': [
+    {'title': 'One', 'groups': [{'a': 1, 'b': 2}]},
+    {'title': 'Two', 'groups': [{'a': 3, 'b': 4}],
+     'layout': {'orientation': 'landscape', 'margin': 720, 'widths': [5000, 8000]}}
+]}))
+assert len(mixed.sections) == 2
+assert mixed.sections[0].orientation == WD_ORIENT.PORTRAIT
+assert mixed.sections[1].orientation == WD_ORIENT.LANDSCAPE
+assert mixed.sections[1].left_margin.twips == 720
+assert [c.width.twips for c in mixed.tables[1].columns] == [5000, 8000]

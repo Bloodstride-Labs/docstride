@@ -93,7 +93,34 @@ priv fn paragraph(mut out: std.bytes.Bytes, text: [u8], title: bool) {
 
 @export("ds_write")
 pub fn write_report(src: [u8], mut dst: [u8]) -> i32 {
-    if !clean(src) { return -1 }
+    let empty: Vec<u32> = []
+    layout(src,empty,mut dst)
+}
+
+priv fn geometry(mut out: std.bytes.Bytes, wide: bool, margin: u64) {
+    out.push_str("<w:sectPr>")
+    if wide { out.push_str("<w:pgSz w:w='16838' w:h='11906' w:orient='landscape'/>") }
+    else { out.push_str("<w:pgSz w:w='11906' w:h='16838'/>") }
+    out.push_str("<w:pgMar w:top='")
+    out.push_u64(margin)
+    out.push_str("' w:bottom='")
+    out.push_u64(margin)
+    out.push_str("' w:left='")
+    out.push_u64(margin)
+    out.push_str("' w:right='")
+    out.push_u64(margin)
+    out.push_str("' w:header='720' w:footer='720' w:gutter='0'/></w:sectPr>")
+}
+
+// Each layout record contains orientation, margin, column count and widths.
+@export("ds_layout")
+pub fn layout(src: [u8], config: [u32], mut dst: [u8]) -> i32 {
+    if !clean(src) || config.len > 19000 { return -1 }
+    let cursor: u64 = 0
+    let wide = false
+    let margin: u64 = 1440
+    let widths = Vec.filled<u64>(16,0)
+    let configured: u64 = 0
     let out = std.bytes.Bytes.new()
     out.push_str("<w:document xmlns:w='http://schemas.openxmlformats.org/wordprocessingml/2006/main'><w:body>")
     let at: u64 = 0
@@ -113,6 +140,28 @@ pub fn write_report(src: [u8], mut dst: [u8]) -> i32 {
             if cols != 0 { out.push_str("</w:tbl>") }
             cols = 0
             if end - start >= 2 && src[start] == 35 && src[start+1] == 32 {
+                if config.len != 0 {
+                    if cursor+3 > config.len || config[cursor] > 1 { return -1 }
+                    if cursor != 0 {
+                        out.push_str("<w:p><w:pPr>")
+                        geometry(mut out,wide,margin)
+                        out.push_str("</w:pPr></w:p>")
+                    }
+                    wide = config[cursor] == 1
+                    margin = config[cursor+1].to_u64()
+                    configured = config[cursor+2].to_u64()
+                    cursor += 3
+                    if margin>5000 || configured>16 || cursor+configured>config.len { return -1 }
+                    let total = margin*2
+                    for i in 0..configured {
+                        widths[i] = config[cursor+i].to_u64()
+                        if widths[i]==0 { return -1 }
+                        total += widths[i]
+                    }
+                    cursor += configured
+                    let page_width: u64 = if wide { 16838 } else { 11906 }
+                    if total > page_width { return -1 }
+                }
                 paragraph(mut out, src[start+2..end], true)
             } else if end-start == 3 && src[start] == 45 && src[start+1] == 45 && src[start+2] == 45 {
                 out.push_str("<w:p><w:r><w:br w:type='page'/></w:r></w:p>")
@@ -121,10 +170,19 @@ pub fn write_report(src: [u8], mut dst: [u8]) -> i32 {
             let header = cols == 0
             if header {
                 cols = count
-                out.push_str("<w:tbl><w:tblPr><w:tblW w:w='5000' w:type='pct'/></w:tblPr><w:tblGrid>")
+                if configured!=0 && configured!=cols { return -1 }
+                let page_width: u64 = if wide { 16838 } else { 11906 }
+                let table_width: u64 = 0
+                for i in 0..cols {
+                    if configured==0 { widths[i] = (page_width-2*margin)/cols }
+                    table_width += widths[i]
+                }
+                out.push_str("<w:tbl><w:tblPr><w:tblW w:w='")
+                out.push_u64(table_width)
+                out.push_str("' w:type='dxa'/><w:tblLayout w:type='fixed'/></w:tblPr><w:tblGrid>")
                 for i in 0..cols {
                     out.push_str("<w:gridCol w:w='")
-                    out.push_u64(9000 / cols)
+                    out.push_u64(widths[i])
                     out.push_str("'/>")
                 }
                 out.push_str("</w:tblGrid>")
@@ -133,9 +191,13 @@ pub fn write_report(src: [u8], mut dst: [u8]) -> i32 {
             out.push_str("<w:tr>")
             if header { out.push_str("<w:trPr><w:tblHeader/></w:trPr>") }
             let pos = start
+            let column: u64 = 0
             while pos <= end {
                 let stop = std.bytes.find_byte(src, pos, end, 9)
-                out.push_str("<w:tc><w:tcPr>")
+                out.push_str("<w:tc><w:tcPr><w:tcW w:type='dxa' w:w='")
+                out.push_u64(widths[column])
+                out.push_str("'/>")
+                column += 1
                 if header { out.push_str("<w:shd w:fill='FFDBD6'/>") }
                 out.push_str("</w:tcPr>")
                 paragraph(mut out, src[pos..stop], false)
@@ -146,7 +208,9 @@ pub fn write_report(src: [u8], mut dst: [u8]) -> i32 {
         }
     }
     if cols != 0 { out.push_str("</w:tbl><w:p/>") }
-    out.push_str("<w:sectPr><w:pgSz w:w='11906' w:h='16838'/><w:pgMar w:top='1440' w:bottom='1440' w:left='1440' w:right='1440' w:header='720' w:footer='720' w:gutter='0'/></w:sectPr></w:body></w:document>")
+    if cursor!=config.len { return -1 }
+    geometry(mut out,wide,margin)
+    out.push_str("</w:body></w:document>")
     let zip = archive()
     part(mut zip, "[Content_Types].xml", "<Types xmlns='http://schemas.openxmlformats.org/package/2006/content-types'><Default Extension='rels' ContentType='application/vnd.openxmlformats-package.relationships+xml'/><Default Extension='xml' ContentType='application/xml'/><Override PartName='/word/document.xml' ContentType='application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml'/><Override PartName='/word/styles.xml' ContentType='application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml'/></Types>")
     part(mut zip, "_rels/.rels", "<Relationships xmlns='http://schemas.openxmlformats.org/package/2006/relationships'><Relationship Id='rId1' Type='http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument' Target='word/document.xml'/></Relationships>")
