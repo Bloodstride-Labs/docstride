@@ -34,3 +34,6 @@ assert.throws(()=>run({groups:rows,bullets:['a\nb']}))
   assert.throws(()=>run({...spec,groups:[{name:'A',number:2**54}]}))
   assert.throws(()=>run({...spec,sections:[]}))
 }
+
+// Keep the README example executable from a fresh checkout.
+await import('../examples/first-run.mjs')

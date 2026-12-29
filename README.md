@@ -4,6 +4,9 @@ Write editable Word documents with headings, tables and page breaks from plain t
 
 [Live demo](https://bloodstride-labs.vercel.app/docstride) · [C header](docstride.h) · [Contribute](CONTRIBUTING.md) · [Discussions](https://github.com/Bloodstride-Labs/docstride/discussions)
 
+**Try it offline** · [Create a DOCX file in memory](examples/first-run.mjs) · [Find an open starter task](https://github.com/Bloodstride-Labs/docstride/issues?q=is%3Aissue+is%3Aopen+no%3Aassignee+-linked%3Apr+label%3A%22good+first+issue%22)
+
+Build a dispatch note with a heading, a paragraph and a table. Pass a new filename to save it. From this checkout with Node.js 22+, run `node examples/first-run.mjs`. Expect `DOCX ready`.
 
 **[Open the workbench · Create personalized Word letters](https://docstride.vercel.app/workbench/)**
 
