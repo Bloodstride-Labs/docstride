@@ -23,6 +23,7 @@ extern "C" {
 #endif
 
 extern int32_t ds_layout(const uint8_t *src_ptr, size_t src_len, const uint32_t *config_ptr, size_t config_len, uint8_t *dst_ptr, size_t dst_len);
+extern int32_t ds_pivot(const uint32_t *codes_ptr, size_t codes_len, const int32_t *values_ptr, size_t values_len, const uint8_t *valid_ptr, size_t valid_len, uint32_t rows, uint32_t cols, int64_t *out_ptr, size_t out_len);
 extern int32_t ds_write(const uint8_t *src_ptr, size_t src_len, uint8_t *dst_ptr, size_t dst_len);
 
 /* Embedding runtime: a foreign thread registers its exit hook (its arena is adopted

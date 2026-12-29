@@ -4,6 +4,11 @@ import {createDocstride} from '../web/docstride.mjs'
 const api=await createDocstride(await readFile(new URL('../web/docstride.wasm',import.meta.url)))
 
 export function run(input){
+  if(input?.pivot!==undefined){
+    if(['sheets','sections','partition','panels','fields','groupBy'].some(key=>Object.hasOwn(input,key)))
+      throw TypeError('Supply one pivot or one layout mode')
+    input={groups:api.pivot(input.groups,input.pivot),title:input.title??'Cross-tab report'}
+  }
   // Opt-in grouped report. Preserve exact integer totals and group order.
   if(input?.groupBy!==undefined){
     const {groupBy,sum,groups,fields}=input

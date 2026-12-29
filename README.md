@@ -145,3 +145,16 @@ Supply a bullets array of nonempty strings on a report, section or subsection. L
 ```
 
 Supply the object to the report command. The summary links each first-seen group to a numbered part, row count, non-null count and exact sum. East has a valid total of zero. West has no readings and a blank total. Use integer minor units for currency. Accepted amounts are safe integers, canonical signed decimal integer strings up to 30 digits or null. The summary always includes the requested group values and totals, even when a detail projection omits those fields. Each group starts on a new page with a heading, reading count, total and detail table. Optional fields and layout apply to detail tables. Existing source size and line limits still apply.
+
+## Export a cross-tab report
+
+Pass a pivot specification to the existing report command as part of the input JSON.
+
+~~~json
+{"groups":[{"region":"West","type":"Online","units":2},{"region":"East","type":"Store","units":0}],
+ "pivot":{"row":"region","column":"type","value":"units","mode":"sum"}}
+~~~
+
+The output has one row per region, one column per type and a total on each axis. Order follows first appearance. A blank sum means no observed value. Zero is a measurement. Use count mode to count non-null observations. The browser adapter also exposes <code>api.pivot(groups, spec)</code> to inspect the table before export.
+
+Provide up to 100,000 signed int32 or null observations, 500 row labels and 14 column labels. Use distinct nonnumeric column labels. Group is reserved for the row header and Total for margins. Existing document width and text limits still apply. In C, ds_pivot takes interleaved dense row and column IDs, amounts and validity bytes. Allocate a separate int64 output of 2 × (rows + 1) × (columns + 1) slots. Each row-major cell stores sum then count, including margin cells. Invalid shapes or indices return −1 before writing. Success returns 1.
